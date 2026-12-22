@@ -37,6 +37,19 @@ stClient ChangeClientRecord(const string& AccountNumber) {
 	return client;
 }
 
+int ReadChoice(string meassage,int from, int to) {
+	int choice;
+	cout << meassage << " ";
+	cin >> choice;
+	while (cin.fail()  || choice < from || choice >to) {
+		cin.clear();
+		cin.ignore(10000,'\n');
+		cout << "please enter valid number: ";
+		cin >> choice;
+	}
+	return choice;
+}
+
 string ConvertClientDataToOneLine(const stClient& Client) {
 	string Line;
 	Line += Client.AccountNumber + Delimiter;
@@ -390,10 +403,16 @@ void Withdraw(vector <stClient>& vClients) {
 	}
 }
 
+void PrintTotalBalance(const vector <stClient> &vClients) {
+	double TotalBalance =0;
+	for (const stClient& client : vClients) {
+		TotalBalance += client.Balance;
+	}
+	cout << "\nThe total balance is " << TotalBalance << endl;
+}
+
 bool TransctionChoices(vector <stClient>& vClients) {
-	short choice;
-	cout << endl << "Choose What do you what to do? [1 to 4]?";
-	cin >> choice;
+	int choice = ReadChoice("Choose What do you what to do? [1 to 4]?",1,4);
 	enTransactions option = (enTransactions)choice;
 
 	switch (option) {
@@ -408,11 +427,12 @@ bool TransctionChoices(vector <stClient>& vClients) {
 		return false;
 	}
 	case enTransactions::eTotalBalances: {
-
+		ClientListPage(vClients);
+		PrintTotalBalance(vClients);
+		system("pause");
 		return false;
 	}
 	case enTransactions::eMainMenue: {
-
 		return true;
 	}
 	default:
@@ -425,9 +445,7 @@ bool TransctionChoices(vector <stClient>& vClients) {
 
 bool Choices(vector <stClient>& vClients) {
 	PrintMainMenue();
-	short choice;
-	cout << endl << "Choose What do you what to do? [1 to 7]?";
-	cin >> choice;
+	int choice = ReadChoice("Choose What do you what to do? [1 to 7]?", 1, 7);
 	enChoices option = (enChoices)choice;
 
 	switch (option) {
@@ -470,7 +488,8 @@ bool Choices(vector <stClient>& vClients) {
 	}
 	default:
 		cout << "\n\nInvalid choice!\n\n";
-		return true;
+		system("pause");
+		return false;
 	}
 	return true;
 }	
