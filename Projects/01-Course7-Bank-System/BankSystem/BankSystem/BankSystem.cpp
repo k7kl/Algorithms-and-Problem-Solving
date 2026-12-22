@@ -2,10 +2,11 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <string>
 #include <iomanip>
 using namespace std;
 string const FileName = "Clients.txt";
-string const Delimiter = "//#//";
+string const Delimiter = "##//##";
 
 struct stClient {
 	string AccountNumber;
@@ -18,8 +19,10 @@ struct stClient {
 
 enum enChoices {
 	eShowClientList = 1, eAddNewClient, eDeleteClient,
-	eUpdateClient, eFindClient, eExit
+	eUpdateClient, eFindClient, eTransaction, eExit
 };
+
+enum enTransactions{eDeposit=1,eWithdraw,eTotalBalances,eMainMenue};
 
 stClient ChangeClientRecord(const string& AccountNumber) {
 	stClient client;
@@ -70,7 +73,8 @@ void PrintMainMenue() {
 	cout << "\t[3] Delete Client.\n";
 	cout << "\t[4] Update Client Info.\n";
 	cout << "\t[5] Find Client.\n";
-	cout << "\t[6] Exit.\n";
+	cout << "\t[6] Transactions.\n";
+	cout << "\t[7] Exit.\n";
 	cout << "==================================" << endl;
 }
 
@@ -164,7 +168,7 @@ void ClientListPage(const vector <stClient>& vClients) {
 		cout << "==================================================================================\n";
 	}
 	else {
-		cout << "\nCilent is empty!!\n";
+		cout << "\nClient is empty!!\n";
 	}
 }
 
@@ -260,6 +264,118 @@ void AddNewClient(vector <stClient>& vClients) {
 	vClients.push_back(Client);
 }
 
+void PrintTransctionsMenue() {
+	cout << "==================================" << endl;
+	cout << "\tTransactions Menue Screen" << endl;
+	cout << "==================================" << endl;
+	cout << "\t[1] Deposit.\n";
+	cout << "\t[2] Withdraw.\n";
+	cout << "\t[3] Total Balances.\n";
+	cout << "\t[4] Main Menue.\n";
+	cout << "==================================" << endl;
+}
+
+int FindClientByAccountNumber(const string &AccountNumber,const vector <stClient> & vClients) {
+	for (int i = 0; i < vClients.size(); i++) {
+		if (vClients[i].AccountNumber == AccountNumber) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+double ReadPositiveNumber(string message) {
+	double number;
+	cout << message << " ";
+	cin >> number;
+	while (cin.fail() ||number <= 0) {
+		cin.clear();
+		cin.ignore(10000,'\n');
+		cout << "Please enter a valid number greater than 0: ";;
+		cin >> number;
+	}
+	return number;
+}
+
+void NotiAfterTheDepositCompleted(const double &money,const stClient& client ) {
+	cout <<endl<< money << " has been successfully deposit to " << client.AccountNumber << " Account number\n";
+	cout << "The balance after the deposit is " << client.Balance << endl;
+}
+
+int CheckIfAccountNubmerExist(const vector <stClient> &vClients) {
+	string AccountNumber;
+	cout << "Please enter the account number? "; cin >> AccountNumber;
+	int AccountIndex = FindClientByAccountNumber(AccountNumber, vClients);
+
+	while (AccountIndex == -1) {
+		char Keep = 'y';
+		cout << "\nAccount number not found\n\n";
+		cout << "do you want to search for another account number ?";
+		cin >> Keep;
+		if (tolower(Keep) != 'y') {
+			return -1;
+		}
+		cout << "Please enter the account number? "; cin >> AccountNumber;
+		AccountIndex = FindClientByAccountNumber(AccountNumber, vClients);
+	}
+	return AccountIndex;
+}
+
+void Deposit(vector <stClient> &vClients) {
+	if (vClients.empty()) {
+		cout << "\nThere is no client. (you cannot deposit without client)\n";
+		return;
+	}
+
+	int AccountIndex = CheckIfAccountNubmerExist(vClients);
+
+	if (AccountIndex == -1) {
+		return;
+	}
+
+	PrintClientData(vClients[AccountIndex]);
+	double money = ReadPositiveNumber("How much money do you want to deposit?");
+	char confirm = 'n';
+
+	cout << "Are you sure you want to perform this transaction? y/n ";
+	cin >> confirm;
+	if (tolower(confirm) == 'y') {
+		vClients[AccountIndex].Balance += money;
+		SaveClientsToFile(vClients);
+		NotiAfterTheDepositCompleted(money, vClients[AccountIndex]);
+	}
+}
+
+void TransctionChoices(vector <stClient>& vClients) {
+	short choice;
+	cout << endl << "Choose What do you what to do? [1 to 4]?";
+	cin >> choice;
+	enTransactions option = (enTransactions)choice;
+
+	switch (option) {
+	case enTransactions::eDeposit: {
+		Deposit(vClients);
+		break;
+	}
+	case enTransactions::eWithdraw: {
+
+		break;
+	}
+	case enTransactions::eTotalBalances: {
+
+		break;
+	}
+	case enTransactions::eMainMenue: {
+
+		break;
+	}
+	default:
+		cout << "\n\nInvalid choice!\n\n";
+		break;
+	}
+}
+
+
 bool Choices(vector <stClient>& vClients) {
 	short choice;
 	cout << endl << "Choose What do you what to do? [1 to 6]?";
@@ -285,6 +401,12 @@ bool Choices(vector <stClient>& vClients) {
 	}
 	case enChoices::eFindClient: {
 		FindClient(vClients);
+		return true;
+	}
+	case enChoices::eTransaction: {
+		system("cls");
+		PrintTransctionsMenue();
+		TransctionChoices(vClients);
 		return true;
 	}
 	case enChoices::eExit: {
