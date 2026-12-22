@@ -2,7 +2,6 @@
 #include <fstream>
 #include <string>
 #include <vector>
-#include <string>
 #include <iomanip>
 using namespace std;
 string const FileName = "Clients.txt";
@@ -297,9 +296,9 @@ double ReadPositiveNumber(string message) {
 	return number;
 }
 
-void NotiAfterTheDepositCompleted(const double &money,const stClient& client ) {
-	cout <<endl<< money << " has been successfully deposit to " << client.AccountNumber << " Account number\n";
-	cout << "The balance after the deposit is " << client.Balance << endl;
+void NotiAfterOperationCompleted(const double &money,const stClient& client,string message) {
+	cout <<endl<< money << " has been successfully "<< message << " to " << client.AccountNumber << " Account number\n";
+	cout << "The balance after the " <<message <<  " is " << client.Balance<< endl;
 }
 
 int CheckIfAccountNubmerExist(const vector <stClient> &vClients) {
@@ -310,7 +309,7 @@ int CheckIfAccountNubmerExist(const vector <stClient> &vClients) {
 	while (AccountIndex == -1) {
 		char Keep = 'y';
 		cout << "\nAccount number not found\n\n";
-		cout << "do you want to search for another account number ?";
+		cout << "do you want to search for another account number? y/n ";
 		cin >> Keep;
 		if (tolower(Keep) != 'y') {
 			return -1;
@@ -321,12 +320,26 @@ int CheckIfAccountNubmerExist(const vector <stClient> &vClients) {
 	return AccountIndex;
 }
 
+void PrintDepositScreen() {
+	system("cls");
+	cout << "==================================" << endl;
+	cout << "\tDeposit Screen" << endl;
+	cout << "==================================" << endl;
+}
+void PrintWithdrawScreen() {
+	system("cls");
+	cout << "==================================" << endl;
+	cout << "\tWithdraw Screen" << endl;
+	cout << "==================================" << endl;
+}
+
+
 void Deposit(vector <stClient> &vClients) {
 	if (vClients.empty()) {
 		cout << "\nThere is no client. (you cannot deposit without client)\n";
 		return;
 	}
-
+	PrintDepositScreen();
 	int AccountIndex = CheckIfAccountNubmerExist(vClients);
 
 	if (AccountIndex == -1) {
@@ -342,11 +355,42 @@ void Deposit(vector <stClient> &vClients) {
 	if (tolower(confirm) == 'y') {
 		vClients[AccountIndex].Balance += money;
 		SaveClientsToFile(vClients);
-		NotiAfterTheDepositCompleted(money, vClients[AccountIndex]);
+		NotiAfterOperationCompleted(money, vClients[AccountIndex],"Deposit");
 	}
 }
 
-void TransctionChoices(vector <stClient>& vClients) {
+void Withdraw(vector <stClient>& vClients) {
+	if (vClients.empty()) {
+		cout << "\nThere is no client. (you cannot Withdraw without client)\n";
+		return;
+	}
+	PrintWithdrawScreen();
+	int AccountIndex = CheckIfAccountNubmerExist(vClients);
+
+	if (AccountIndex == -1) {
+		return;
+	}
+
+	PrintClientData(vClients[AccountIndex]);
+	double money = ReadPositiveNumber("How much money do you want to Withdraw?");
+	
+	if (money > vClients[AccountIndex].Balance) {
+		cout << "\nYou don't have enough money!\n";
+		return;
+	}
+	else {
+		char confirm = 'n';
+		cout << "Are you sure you want to perform this transaction? y/n ";
+		cin >> confirm;
+		if (tolower(confirm) == 'y') {
+			vClients[AccountIndex].Balance -= money;
+			SaveClientsToFile(vClients);
+			NotiAfterOperationCompleted(money, vClients[AccountIndex],"Withdraw");
+		}
+	}
+}
+
+bool TransctionChoices(vector <stClient>& vClients) {
 	short choice;
 	cout << endl << "Choose What do you what to do? [1 to 4]?";
 	cin >> choice;
@@ -355,58 +399,70 @@ void TransctionChoices(vector <stClient>& vClients) {
 	switch (option) {
 	case enTransactions::eDeposit: {
 		Deposit(vClients);
-		break;
+		system("pause");
+		return false;
 	}
 	case enTransactions::eWithdraw: {
-
-		break;
+		Withdraw(vClients);
+		system("pause");
+		return false;
 	}
 	case enTransactions::eTotalBalances: {
 
-		break;
+		return false;
 	}
 	case enTransactions::eMainMenue: {
 
-		break;
+		return true;
 	}
 	default:
 		cout << "\n\nInvalid choice!\n\n";
-		break;
+		system("pause");
+		return false;
 	}
 }
 
 
 bool Choices(vector <stClient>& vClients) {
+	PrintMainMenue();
 	short choice;
-	cout << endl << "Choose What do you what to do? [1 to 6]?";
+	cout << endl << "Choose What do you what to do? [1 to 7]?";
 	cin >> choice;
 	enChoices option = (enChoices)choice;
 
 	switch (option) {
 	case enChoices::eShowClientList: {
 		ClientListPage(vClients);
+		system("pause");
 		return true;
 	}
 	case enChoices::eAddNewClient: {
 		AddNewClient(vClients);
+		system("pause");
 		return true;
 	}
 	case enChoices::eDeleteClient: {
 		DeleteRecord(vClients);
+		system("pause");
 		return true;
 	}
 	case enChoices::eUpdateClient: {
 		EditRecord(vClients);
+		system("pause");
 		return true;
 	}
 	case enChoices::eFindClient: {
 		FindClient(vClients);
+		system("pause");
 		return true;
 	}
 	case enChoices::eTransaction: {
-		system("cls");
-		PrintTransctionsMenue();
-		TransctionChoices(vClients);
+		bool MainMenue = false;
+		while (!MainMenue) {
+			system("cls");
+			PrintTransctionsMenue();
+			MainMenue = TransctionChoices(vClients);
+		}
 		return true;
 	}
 	case enChoices::eExit: {
@@ -417,20 +473,12 @@ bool Choices(vector <stClient>& vClients) {
 		return true;
 	}
 	return true;
-}
+}	
 
 void Start(vector <stClient>& vClients) {
-	char choice = 'y';
-	while (choice == 'y' || choice == 'Y') {
+	while (Choices(vClients)) {
 		system("cls");
-		PrintMainMenue();
-		if (!Choices(vClients)) {
-			return;
-		}
-		cout << "Do you want to do another operation? y or n ";
-		cin >> choice;
 	}
-
 }
 
 int main()
